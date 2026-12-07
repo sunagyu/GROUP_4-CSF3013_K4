@@ -1,4 +1,4 @@
-# Optimizing a Library Management System Using Advanced Data Structures
+# Library Management System by GROUP 4
 
 A modular Java console/application **Library Management System (LMS)** developed for **CSF3013 (Data Structure and Algorithms)** at Universiti Malaysia Terengganu (Semester 1, 2026/2027). The system manages book inventory, borrowing queues, sorting and searching operations, and graph-based book recommendations using core data structures and algorithms.
 
