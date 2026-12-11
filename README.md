@@ -11,3 +11,10 @@ A modular Java console/application **Library Management System (LMS)** developed
 ## Project Structure & How to Run
 - `src/` — Modular Java source files organized by feature/responsibility.
 - Compile and run instructions (e.g., using JDK / Apache NetBeans / VS Code) so any group member can test changes locally before opening a pull request.
+
+## How to Compile & Run
+1. Open terminal in the `sourcecode` folder:
+   ```bash
+   cd sourcecode
+   javac *.java
+   java Main
