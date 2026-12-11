@@ -1,3 +1,4 @@
+```text
 ALGORITHM RecommendBooksBFS(graph, startUserId, maxResults)
 INPUT:
   graph        -> undirected graph storing vertices (USER, BOOK, CATEGORY) and adjacency lists
@@ -61,3 +62,4 @@ BEGIN
 
   RETURN recommendations
 END
+```
