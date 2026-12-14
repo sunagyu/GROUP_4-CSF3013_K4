@@ -1,0 +1,177 @@
+FUNCTION EnqueueBorrowRequest(requestId, memberId, bookId, timestamp) -> BOOLEAN: 
+
+    IF IsBlank(requestId) OR IsBlank(memberId) OR bookId <= 0 THEN 
+
+        PRINT "Error: Invalid borrowing request details." 
+
+        RETURN FALSE 
+
+    END IF 
+
+    book <- SearchBookInBST(bstRoot, bookId) 
+
+    IF book == NULL THEN 
+
+        PRINT "Error: Requested Book ID " + bookId + " does not exist." 
+
+        RETURN FALSE 
+
+    END IF 
+
+    IF NOT book.isAvailable THEN 
+
+        PRINT "Notice: Book '" + book.title + "' is currently unavailable; request queued." 
+
+    END IF 
+
+    req <- NEW BorrowRequest(requestId, memberId, bookId, timestamp) 
+
+    newNode <- NEW QueueNode(req) 
+
+    IF borrowQueue.rear == NULL THEN 
+
+        borrowQueue.front <- newNode 
+
+        borrowQueue.rear  <- newNode 
+
+    ELSE 
+
+        borrowQueue.rear.next <- newNode 
+
+        borrowQueue.rear <- newNode 
+
+    END I 
+
+    borrowQueue.size <- borrowQueue.size + 1 
+
+    RETURN TRUE 
+
+END FUNCTION 
+
+FUNCTION ProcessNextBorrowRequest() -> BorrowRequest: 
+
+    // FIFO: Dequeue from front 
+
+    IF borrowQueue.front == NULL THEN 
+
+        PRINT "Borrowing queue is empty. No requests to process." 
+
+        RETURN NULL 
+
+    END IF 
+
+    dequeuedNode <- borrowQueue.front 
+
+    req <- dequeuedNode.request 
+
+    borrowQueue.front <- borrowQueue.front.next 
+
+    IF borrowQueue.front == NULL THEN 
+
+        borrowQueue.rear <- NULL 
+
+    END IF 
+
+    borrowQueue.size <- borrowQueue.size - 1 
+
+    book <- SearchBookInBST(bstRoot, req.bookId) 
+
+    IF book == NULL THEN 
+
+        PRINT "Error: Book ID " + req.bookId + " no longer exists in inventory." 
+
+        RETURN req 
+
+    END IF 
+
+    IF book.isAvailable == TRUE THEN 
+
+        book.isAvailable <- FALSE 
+
+        RecordBorrowInGraph(graph, req.memberId, req.bookId) 
+
+        PRINT "Approved Request [" + req.requestId + "] for Member " + req.memberId + 
+
+              " -> Book '" + book.title + "' is now Unavailable." 
+
+    ELSE 
+
+        PRINT "Deferred Request [" + req.requestId + "] for Member " + req.memberId + 
+
+              ": Book '" + book.title + "' is currently Unavailable." 
+
+    END IF 
+
+    RETURN req 
+
+END FUNCTION 
+
+FUNCTION DisplayPendingRequests(queue): 
+
+    IF queue.front == NULL THEN 
+
+        PRINT "No pending borrowing requests in queue." 
+
+        RETURN 
+
+    END IF 
+
+    PRINT "Pending Borrowing Requests (FIFO Order - Front to Rear):" 
+
+    current <- queue.front 
+
+    position <- 1 
+
+    WHILE current != NULL DO 
+
+        PRINT position + ". RequestID=" + current.request.requestId + 
+
+              ", MemberID=" + current.request.memberId + 
+
+              ", BookID=" + current.request.bookId 
+
+        current <- current.next 
+
+        position <- position + 1 
+
+    END WHILE 
+
+END FUNCTION 
+
+  
+
+FUNCTION ReturnBook(bookId) -> BOOLEAN: 
+
+    IF bookId <= 0 THEN 
+
+        PRINT "Error: Invalid Book ID for return." 
+
+        RETURN FALSE 
+
+    END IF 
+
+    book <- SearchBookInBST(bstRoot, bookId) 
+
+    IF book == NULL THEN 
+
+        PRINT "Error: Book ID " + bookId + " not found in system." 
+
+        RETURN FALSE 
+
+    END IF 
+
+    IF book.isAvailable == TRUE THEN 
+
+        PRINT "Error: Book '" + book.title + "' is already marked as Available." 
+
+        RETURN FALSE 
+
+    END IF 
+
+    book.isAvailable <- TRUE 
+
+    PRINT "Book '" + book.title + "' (ID: " + bookId + ") returned and marked Available." 
+
+    RETURN TRUE 
+
+END FUNCTION 
