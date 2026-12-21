@@ -1,110 +1,78 @@
-FUNCTION CopyBooks(original) -> ARRAY<Book>: 
-    IF original == NULL THEN 
-        RETURN EMPTY ARRAY 
-    END IF 
-    copy <- NEW ARRAY<Book>[LENGTH(original)] 
-    FOR i <- 0 TO LENGTH(original) - 1 DO 
-        copy[i] <- original[i] 
-    END FOR 
-    RETURN copy 
-END FUNCTION 
+// File: InsertionSort.java
+CLASS InsertionSort:
+  FUNCTION sortByTitle(arr):
+    IF arr == NULL OR LENGTH(arr) <= 1 THEN RETURN
+    FOR i <- 1 TO LENGTH(arr) - 1 DO
+      key <- arr[i]; j <- i - 1
+      WHILE j >= 0 AND CompareIgnoreCase(arr[j].getTitle(), key.getTitle()) > 0 DO
+        arr[j + 1] <- arr[j]; j <- j - 1
+      END WHILE
+      arr[j + 1] <- key
+    END FOR
+  END FUNCTION
+END CLASS
 
- // Sorting Algorithm 1: Insertion Sort (by title ascending A-Z) 
-FUNCTION InsertionSortByTitle(arr): 
-    IF arr == NULL OR LENGTH(arr) <= 1 THEN 
-        RETURN 
-    END IF 
-    FOR i <- 1 TO LENGTH(arr) - 1 DO 
-        key <- arr[i] 
-        j <- i - 1 
-        WHILE j >= 0 AND CompareIgnoreCase(arr[j].title, key.title) > 0 DO 
-            arr[j + 1] <- arr[j] 
-            j <- j - 1 
-        END WHILE 
-        arr[j + 1] <- key 
-    END FOR 
-END FUNCTION 
+// File: QuickSort.java
+CLASS QuickSort:
+  FUNCTION sortByTitle(arr, low, high):
+    IF arr == NULL OR LENGTH(arr) <= 1 THEN RETURN
+    IF low < high THEN
+      pi <- Partition(arr, low, high)
+      sortByTitle(arr, low, pi - 1)
+      sortByTitle(arr, pi + 1, high)
+    END IF
+  END FUNCTION
 
- // Sorting Algorithm 2: Quick Sort using Lomuto Partition (by title ascending A-Z) 
-FUNCTION QuickSortByTitle(arr, low, high): 
-    IF arr == NULL OR LENGTH(arr) <= 1 THEN 
-        RETURN 
-    END IF 
-    IF low < high THEN 
-        pi <- Partition(arr, low, high) 
-        QuickSortByTitle(arr, low, pi - 1) 
-        QuickSortByTitle(arr, pi + 1, high) 
-    END IF 
-END FUNCTION 
-FUNCTION Partition(arr, low, high) -> INTEGER: 
-    pivot <- arr[high] 
-    i <- low - 1 
-    FOR j <- low TO high - 1 DO 
-        IF CompareIgnoreCase(arr[j].title, pivot.title) <= 0 THEN 
-            i <- i + 1 
-            Swap(arr, i, j) 
-        END IF 
-    END FOR 
-    Swap(arr, i + 1, high) 
-    RETURN i + 1 
-END FUNCTION 
+  FUNCTION Partition(arr, low, high) -> INT:
+    pivot <- arr[high]; i <- low - 1
+    FOR j <- low TO high - 1 DO
+      IF CompareIgnoreCase(arr[j].getTitle(), pivot.getTitle()) <= 0 THEN
+        i <- i + 1; SortingAndSearching.swap(arr, i, j)
+      END IF
+    END FOR
+    SortingAndSearching.swap(arr, i + 1, high)
+    RETURN i + 1
+  END FUNCTION
+END CLASS
 
-// Binary Search on a sorted sequential array (Precondition: sorted by title ascending) 
-FUNCTION BinarySearchByTitle(sortedBooks, targetTitle) -> INTEGER: 
-    IF sortedBooks == NULL OR LENGTH(sortedBooks) == 0 OR IsBlank(targetTitle) THEN 
-        RETURN -1 
-    END IF 
-    l <- 0 
-    r <- LENGTH(sortedBooks) - 1 
-    cleanTarget <- Trim(targetTitle) 
-    WHILE l <= r DO 
-        m <- l + ((r - l) DIV 2) 
-        cmp <- CompareIgnoreCase(sortedBooks[m].title, cleanTarget) 
-        IF cmp == 0 THEN 
-            RETURN m 
-        ELSE IF cmp < 0 THEN 
-            l <- m + 1 
-        ELSE 
-            r <- m - 1 
-        END IF 
-    END WHILE 
-    RETURN -1 
-END FUNCTION 
+// File: SortingAndSearching.java
+CLASS SortingAndSearching:
+  FUNCTION copyBooks(original) -> ARRAY<Book>:
+    IF original == NULL THEN RETURN NEW Book[0]
+    Copy references into new array of same length; RETURN copy
+  END FUNCTION
 
-// Prefix Binary Search returning all matching titles 
+  FUNCTION swap(arr, i, j):
+    temp <- arr[i]; arr[i] <- arr[j]; arr[j] <- temp
+  END FUNCTION
 
-FUNCTION BinarySearchAllByTitle(sortedBooks, query) -> LIST<Book>: 
-    results <- EMPTY LIST 
-    IF sortedBooks == NULL OR LENGTH(sortedBooks) == 0 OR IsBlank(query) THEN 
-        RETURN results 
-    END IF 
-    prefix <- LowerCase(Trim(query)) 
-    l <- 0 
-    r <- LENGTH(sortedBooks) - 1 
-    foundIndex <- -1 
-    WHILE l <= r DO 
-        m <- l + ((r - l) DIV 2) 
-        titleLower <- LowerCase(sortedBooks[m].title) 
-        IF StartsWith(titleLower, prefix) THEN 
-            foundIndex <- m 
-            BREAK 
-        ELSE IF titleLower < prefix THEN 
-            l <- m + 1 
-        ELSE 
-            r <- m - 1 
-        END IF 
-    END WHILE 
-    IF foundIndex != -1 THEN 
-        leftPtr <- foundIndex 
-        WHILE leftPtr >= 0 AND StartsWith(LowerCase(sortedBooks[leftPtr].title), prefix) DO 
-            leftPtr <- leftPtr - 1 
-        END WHILE 
-        FOR i <- leftPtr + 1 TO LENGTH(sortedBooks) - 1 DO 
-            IF NOT StartsWith(LowerCase(sortedBooks[i].title), prefix) THEN 
-                BREAK 
-            END IF 
-            APPEND sortedBooks[i] TO results 
-        END FOR 
-    END IF 
-    RETURN results 
-END FUNCTION
+  FUNCTION insertionSortByTitle(arr): InsertionSort.sortByTitle(arr)
+  FUNCTION quickSortByTitle(arr, low, high): QuickSort.sortByTitle(arr, low, high)
+
+  FUNCTION binarySearchByTitle(arr, targetTitle) -> INT:
+    Validate arr non-empty and targetTitle non-blank; ELSE RETURN -1
+    l <- 0; r <- LENGTH(arr) - 1; cleanTarget <- TRIM(targetTitle)
+    WHILE l <= r DO
+      m <- l + (r - l) / 2
+      cmp <- CompareIgnoreCase(arr[m].getTitle(), cleanTarget)
+      IF cmp == 0 THEN RETURN m
+      IF cmp < 0 THEN l <- m + 1 ELSE r <- m - 1
+    END WHILE
+    RETURN -1
+  END FUNCTION
+
+  FUNCTION binarySearchAllByTitle(arr, query) -> LIST<Book>:
+    results <- EMPTY LIST
+    Validate arr non-empty and query non-blank; ELSE RETURN results
+    prefix <- LOWERCASE(TRIM(query)); l <- 0; r <- LENGTH(arr) - 1; foundIndex <- -1
+    WHILE l <= r DO
+      m <- l + (r - l) / 2; titleLower <- LOWERCASE(arr[m].getTitle())
+      IF StartsWith(titleLower, prefix) THEN foundIndex <- m; BREAK
+      ELSE IF titleLower < prefix THEN l <- m + 1 ELSE r <- m - 1
+    END WHILE
+    IF foundIndex != -1 THEN
+      Expand left while prefix matches, then append matching items from leftPtr + 1 rightward
+    END IF
+    RETURN results
+  END FUNCTION
+END CLASS
