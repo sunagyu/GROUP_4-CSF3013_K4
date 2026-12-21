@@ -1,65 +1,197 @@
-```text
-ALGORITHM RecommendBooksBFS(graph, startUserId, maxResults)
-INPUT:
-  graph        -> undirected graph storing vertices (USER, BOOK, CATEGORY) and adjacency lists
-  startUserId  -> ID of the target USER vertex
-  maxResults   -> maximum number of book recommendations to return
-OUTPUT:
-  recommendations -> list of unread BOOK vertices discovered via BFS
+// File: GraphNode.java 
 
-BEGIN
-  IF startUserId is NULL or NOT graph.hasNode(startUserId) THEN
-    THROW error("Unknown user ID")
-  END IF
+CLASS GraphNode: 
 
-  IF graph.getNode(startUserId).type != USER THEN
-    THROW error("Starting node must be a USER")
-  END IF
+  ENUM NodeType: USER, BOOK, CATEGORY 
 
-  IF maxResults <= 0 THEN
-    RETURN empty list
-  END IF
+  FIELDS: id (STRING), name (STRING), type (NodeType), neighbors (LIST<STRING>) 
 
-  // Record books already connected to (borrowed by) the target user
-  borrowedBooks <- empty SET
-  FOR EACH neighborId IN graph.getNeighbors(startUserId) DO
-    neighbor <- graph.getNode(neighborId)
-    IF neighbor.type == BOOK THEN
-      ADD neighborId TO borrowedBooks
-    END IF
-  END FOR
+  FUNCTION addNeighbor(neighborId): 
 
-  visited <- empty SET
-  queue   <- empty QUEUE (FIFO)
-  scores  <- empty MAP (bookId -> integer frequency count)
+    IF neighborId NOT IN neighbors THEN APPEND neighborId TO neighbors 
 
-  ADD startUserId TO visited
-  ENQUEUE startUserId INTO queue
+  END FUNCTION 
 
-  WHILE queue IS NOT EMPTY DO
-    currentId <- DEQUEUE FROM queue
+END CLASS 
 
-    FOR EACH nextId IN graph.getNeighbors(currentId) DO
-      IF nextId IS NOT IN visited THEN
-        ADD nextId TO visited
-        ENQUEUE nextId INTO queue
+  
 
-        nextNode <- graph.getNode(nextId)
-        IF nextNode.type == BOOK AND nextId IS NOT IN borrowedBooks THEN
-          scores[nextId] <- scores.getOrDefault(nextId, 0) + 1
-        END IF
-      END IF
-    END FOR
-  END WHILE
+// File: UndirectedGraph.java 
 
-  // Rank candidate books by connection count (descending), then return top maxResults
-  rankedBooks <- SORT keys of scores BY scores[bookId] DESC, bookId ASC
-  recommendations <- empty LIST
+CLASS UndirectedGraph: 
 
-  FOR i FROM 0 TO MIN(maxResults, LENGTH(rankedBooks)) - 1 DO
-    ADD graph.getNode(rankedBooks[i]) TO recommendations
-  END FOR
+  FIELD: nodes (LinkedHashMap<STRING, GraphNode>) 
 
-  RETURN recommendations
-END
-```
+  
+
+  FUNCTION addNode(id, name, type): 
+
+    Validate non-null/non-blank inputs 
+
+    nodes.putIfAbsent(TRIM(id), NEW GraphNode(TRIM(id), TRIM(name), type)) 
+
+  END FUNCTION 
+
+  
+
+  FUNCTION addUndirectedEdge(id1, id2): 
+
+    IF id1 == NULL OR id2 == NULL OR id1 == id2 THEN RETURN 
+
+    node1 <- nodes.get(id1); node2 <- nodes.get(id2) 
+
+    IF node1 != NULL AND node2 != NULL THEN 
+
+      node1.addNeighbor(id2); node2.addNeighbor(id1) 
+
+    END IF 
+
+  END FUNCTION 
+
+END CLASS 
+
+  
+
+// File: RecommendationService.java 
+
+CLASS RecommendationService: 
+
+  FIELD: graph (UndirectedGraph) 
+
+  
+
+  FUNCTION registerBook(book): 
+
+    IF book == NULL THEN RETURN 
+
+    bookVertexId <- "B" + book.getBookId() 
+
+    categoryVertexId <- "C_" + REPLACE_SPACES(UPPERCASE(TRIM(book.getCategory())), "_") 
+
+    graph.addNode(bookVertexId, book.getTitle(), BOOK) 
+
+    graph.addNode(categoryVertexId, book.getCategory(), CATEGORY) 
+
+    graph.addUndirectedEdge(bookVertexId, categoryVertexId) 
+
+  END FUNCTION 
+
+  
+
+  FUNCTION recordBorrowing(userId, userName, book): 
+
+    IF IsBlank(userId) OR book == NULL THEN RETURN 
+
+    cleanUserId <- TRIM(userId) 
+
+    cleanUserName <- IF IsBlank(userName) THEN cleanUserId ELSE TRIM(userName) 
+
+    bookVertexId <- "B" + book.getBookId() 
+
+    graph.addNode(cleanUserId, cleanUserName, USER) 
+
+    registerBook(book) 
+
+    graph.addUndirectedEdge(cleanUserId, bookVertexId) 
+
+  END FUNCTION 
+
+  
+
+  FUNCTION recommendBooksBFS(startUserId, maxResults) -> LIST<GraphNode>: 
+
+    recommendations <- EMPTY LIST 
+
+    Validate startUserId non-blank, maxResults > 0, and startNode exists with type == USER 
+
+    borrowedBooks <- SET of BOOK neighbor IDs directly connected to startNode 
+
+    visited <- EMPTY SET; queue <- EMPTY FIFO QUEUE; candidateScores <- EMPTY MAP 
+
+    ADD startNode.getId() TO visited; ENQUEUE startNode.getId() INTO queue 
+
+  
+
+    WHILE queue NOT EMPTY DO 
+
+      currId <- DEQUEUE queue; currNode <- graph.getNode(currId) 
+
+      FOR EACH neighborId IN currNode.getNeighbors() DO 
+
+        neighbor <- graph.getNode(neighborId) 
+
+        IF neighbor.getType() == BOOK AND neighborId NOT IN borrowedBooks AND currId != startNode.getId() THEN 
+
+          candidateScores[neighborId] <- candidateScores.getOrDefault(neighborId, 0) + 1 
+
+        END IF 
+
+        IF neighborId NOT IN visited THEN 
+
+          ADD neighborId TO visited; ENQUEUE neighborId INTO queue 
+
+        END IF 
+
+      END FOR 
+
+    END WHILE 
+
+  
+
+    Sort candidateScores keys by score DESC, then ID ASC 
+
+    Append top MIN(maxResults, rankedIds.size()) GraphNodes to recommendations 
+
+    RETURN recommendations 
+
+  END FUNCTION 
+
+END CLASS 
+
+ 
+
+FUNCTION RegisterBook(graph, book): 
+
+    IF book == NULL THEN 
+
+        RETURN 
+
+    END IF 
+
+    bookVertexId     <- "B" + book.bookId 
+
+    categoryVertexId <- "C_" + UpperCase(ReplaceSpaces(Trim(book.category), "_")) 
+
+    AddNode(graph, bookVertexId, book.title, BOOK) 
+
+    AddNode(graph, categoryVertexId, book.category, CATEGORY) 
+
+    AddUndirectedEdge(graph, bookVertexId, categoryVertexId) 
+
+END FUNCTION 
+
+  
+
+FUNCTION RecordBorrowing(graph, userId, userName, book): 
+
+    IF IsBlank(userId) OR book == NULL THEN 
+
+        RETURN 
+
+    END IF 
+
+    cleanUserId   <- Trim(userId) 
+
+    cleanUserName <- IF IsBlank(userName) THEN cleanUserId ELSE Trim(userName) 
+
+    bookVertexId  <- "B" + book.bookId 
+
+  
+
+    AddNode(graph, cleanUserId, cleanUserName, USER) 
+
+    RegisterBook(graph, book) 
+
+    AddUndirectedEdge(graph, cleanUserId, bookVertexId) 
+
+END FUNCTION 
